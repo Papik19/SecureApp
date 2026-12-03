@@ -1,0 +1,13 @@
+﻿@{
+   
+    var errors = ViewData.ModelState.TryGetValue(string.Empty, out var entry) ? entry.Errors : null;
+}
+@if (errors != null && errors.Count > 0)
+{
+    <div class="alert alert-danger" role="alert">
+        @foreach (var e in errors)
+        {
+            <div>@e.ErrorMessage</div>
+        }
+    </div>
+}

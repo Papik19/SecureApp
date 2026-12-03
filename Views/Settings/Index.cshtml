@@ -1,0 +1,75 @@
+﻿@model SettingsViewModel
+@{
+    ViewData["Title"] = "Ustawienia bezpieczeństwa";
+}
+<h1 class="h3 mb-4">Ustawienia bezpieczeństwa</h1>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Polityka haseł i sesji</div>
+            <div class="card-body">
+                <form asp-action="Index" method="post">
+                    <partial name="_FormErrors" />
+                    <div class="mb-3">
+                        <label asp-for="MinPasswordLength" class="form-label"></label>
+                        <input asp-for="MinPasswordLength" class="form-control" />
+                        <div class="form-text">Wariant 10: domyślnie 14 znaków.</div>
+                        <span asp-validation-for="MinPasswordLength" class="text-danger small"></span>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="ForbiddenWordsRuleEnabled" class="form-check-input" />
+                        <label asp-for="ForbiddenWordsRuleEnabled" class="form-check-label"></label>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PasswordExpiryDays" class="form-label"></label>
+                        <input asp-for="PasswordExpiryDays" class="form-control" />
+                        <div class="form-text">NIST SP 800-63B-4 nie zaleca okresowej zmiany haseł – domyślnie 0.</div>
+                        <span asp-validation-for="PasswordExpiryDays" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="SessionIdleMinutes" class="form-label"></label>
+                        <input asp-for="SessionIdleMinutes" class="form-control" />
+                        <span asp-validation-for="SessionIdleMinutes" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PasswordHistoryCount" class="form-label"></label>
+                        <input asp-for="PasswordHistoryCount" class="form-control" />
+                        <span asp-validation-for="PasswordHistoryCount" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Zapisz ustawienia</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Słownik zakazanych słów organizacji (@Model.Words.Count)</div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Sprawdzanie ignoruje wielkość liter, polskie znaki, cyfry i separatory oraz typowe podmiany
+                    (0→o, 1→i/l, 3→e, 4→a, 5→s, 7→t, @@→a, $→s), np. „Z1ma-2024” zawiera „zima”.
+                </p>
+                <form asp-action="AddWord" method="post" class="input-group mb-3">
+                    <input type="text" name="word" class="form-control" placeholder="np. nazwa uczelni" maxlength="50" required />
+                    <button type="submit" class="btn btn-outline-primary">Dodaj</button>
+                </form>
+                <ul class="list-group">
+                    @foreach (var w in Model.Words)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-1">
+                            @w.Word
+                            <form asp-action="RemoveWord" asp-route-id="@w.Id" method="post" class="m-0">
+                                <button type="submit" class="btn btn-sm btn-link text-danger">usuń</button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

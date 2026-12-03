@@ -1,0 +1,48 @@
+﻿@model DashboardViewModel
+@{
+    ViewData["Title"] = "Strona główna";
+    var u = Model.CurrentUser;
+}
+<h1 class="h3 mb-4">Witaj, @u.FirstName @u.LastName</h1>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Konto</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>Login:</strong> @u.Login</li>
+                <li class="list-group-item"><strong>Rola:</strong> @u.Role.Name – @u.Role.Description</li>
+                <li class="list-group-item"><strong>Hasło zmienione:</strong> @u.PasswordChangedAt.ToLocalText()</li>
+                <li class="list-group-item">
+                    <strong>Hasło ważne do:</strong>
+                    @(Model.PasswordExpiresAt.HasValue? Model.PasswordExpiresAt.Value.ToLocalText() : "bez wygasania")
+                </li>
+                <li class="list-group-item"><strong>2FA (TOTP):</strong> @(u.TotpEnabled ? "włączone" : "wyłączone")</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Sesja</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item"><strong>Zalogowano:</strong> @(Model.Session?.CreatedAt.ToLocalText())</li>
+                <li class="list-group-item"><strong>Adres IP:</strong> @Model.Session?.IpAddress</li>
+                <li class="list-group-item"><strong>Automatyczne wylogowanie po:</strong> @Model.SessionIdleMinutes min bezczynności</li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Uprawnienia Twojej roli</div>
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Kod</th><th>Opis</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Model.Permissions)
+                    {
+                        <tr><td><code>@p.Code</code></td><td>@p.Description</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

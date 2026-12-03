@@ -1,0 +1,31 @@
+﻿@model ReportViewModel
+@{
+    ViewData["Title"] = "Raporty";
+}
+<h1 class="h3 mb-4">Raporty</h1>
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Użytkownicy według ról</div>
+            <table class="table table-sm mb-0">
+                @foreach (var (role, count) in Model.UsersPerRole)
+                {
+                    <tr><td>@role</td><td class="text-end">@count</td></tr>
+                }
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Bezpieczeństwo i treść</div>
+            <table class="table table-sm mb-0">
+                <tr><td>Konta zablokowane</td><td class="text-end">@Model.BlockedUsers</td></tr>
+                <tr><td>Konta z włączonym 2FA</td><td class="text-end">@Model.UsersWithTotp</td></tr>
+                <tr><td>Konta z hasłem jednorazowym</td><td class="text-end">@Model.UsersWithOneTimePassword</td></tr>
+                <tr><td>Aktywne sesje</td><td class="text-end">@Model.ActiveSessions</td></tr>
+                <tr><td>Artykuły opublikowane</td><td class="text-end">@Model.PublishedArticles</td></tr>
+                <tr><td>Szkice</td><td class="text-end">@Model.DraftArticles</td></tr>
+            </table>
+        </div>
+    </div>
+</div>

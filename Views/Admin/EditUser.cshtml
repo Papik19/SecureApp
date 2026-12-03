@@ -1,0 +1,62 @@
+﻿@model UserFormViewModel
+@{
+    ViewData["Title"] = "Edycja użytkownika";
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">Edycja użytkownika: @Model.Login</h1>
+
+        <form asp-action="EditUser" asp-route-id="@Model.Id" method="post">
+            <partial name="_FormErrors" />
+            <div class="mb-3">
+                <label class="form-label">Login</label>
+                <input class="form-control" value="@Model.Login" disabled />
+            </div>
+            <div class="mb-3">
+                <label asp-for="FirstName" class="form-label"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="LastName" class="form-label"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="RoleId" class="form-label"></label>
+                @if (Model.IsSystemAccount)
+                {
+                    <input class="form-control" value="Administrator (konto stałe)" disabled />
+                }
+                else
+                {
+                    <select asp-for="RoleId" asp-items="Model.Roles" class="form-select"></select>
+                    <span asp-validation-for="RoleId" class="text-danger small"></span>
+                }
+            </div>
+            <button type="submit" class="btn btn-primary">Zapisz</button>
+            <a asp-action="Users" class="btn btn-link">Anuluj</a>
+        </form>
+
+        @if (!Model.IsSystemAccount)
+        {
+            <hr class="my-4" />
+            <h2 class="h5">Reset hasła</h2>
+            <p class="text-muted small">Nadaje nowe hasło jednorazowe (ważne 12 h) i kończy wszystkie sesje użytkownika.</p>
+            <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post"
+                  data-confirm="Nadać użytkownikowi nowe hasło jednorazowe?">
+                @if (Model.TotpEnabled)
+                {
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="resetTwoFactor" value="true" id="resetTwoFactor" />
+                        <label class="form-check-label" for="resetTwoFactor">Wyłącz także 2FA (np. użytkownik zgubił telefon)</label>
+                    </div>
+                }
+                <button type="submit" class="btn btn-warning">Resetuj hasło</button>
+            </form>
+        }
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

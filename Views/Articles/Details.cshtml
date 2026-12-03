@@ -1,0 +1,31 @@
+﻿@model Article
+@{
+    ViewData["Title"] = Model.Title;
+    var my = await Perms.GetAsync(User);
+    var userId = User.GetUserId() ?? 0;
+}
+<h1 class="h3">@Model.Title</h1>
+<p class="text-muted small">
+    @(Model.IsPublished ? "Opublikowany" : "Szkic") · autor: @(Model.Author?.Login ?? "(usunięty)") · zmieniono: @Model.UpdatedAt.ToLocalText()
+</p>
+<div class="border rounded p-3 mb-3 bg-light article-content">@Model.Content</div>
+
+<div class="d-flex gap-2">
+    <a asp-action="Index" class="btn btn-secondary">Wróć</a>
+    @if (SecureApp.Controllers.ArticlesController.CanEdit(Model, my, userId))
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edytuj</a>
+    }
+    @if (my.Contains(Perm.ArticlesPublish))
+    {
+        <form asp-action="TogglePublish" asp-route-id="@Model.Id" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-success">@(Model.IsPublished ? "Wycofaj publikację" : "Opublikuj")</button>
+        </form>
+    }
+    @if (my.Contains(Perm.ArticlesDelete))
+    {
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="m-0" data-confirm="Usunąć artykuł?">
+            <button type="submit" class="btn btn-outline-danger">Usuń</button>
+        </form>
+    }
+</div>

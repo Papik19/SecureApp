@@ -1,0 +1,43 @@
+﻿@model UserFormViewModel
+@{
+    ViewData["Title"] = "Nowy użytkownik";
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <h1 class="h3 mb-3">Nowy użytkownik</h1>
+        <p class="text-muted">
+            Po zapisaniu system wygeneruje hasło jednorazowe (3 słowa + 2 cyfry, ważne 12 h).
+            Użytkownik będzie musiał je zmienić przy pierwszym logowaniu.
+        </p>
+        <form asp-action="CreateUser" method="post">
+            <partial name="_FormErrors" />
+            <div class="mb-3">
+                <label asp-for="Login" class="form-label"></label>
+                <input asp-for="Login" class="form-control" />
+                <span asp-validation-for="Login" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="FirstName" class="form-label"></label>
+                <input asp-for="FirstName" class="form-control" />
+                <span asp-validation-for="FirstName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="LastName" class="form-label"></label>
+                <input asp-for="LastName" class="form-control" />
+                <span asp-validation-for="LastName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="RoleId" class="form-label"></label>
+                <select asp-for="RoleId" asp-items="Model.Roles" class="form-select">
+                    <option value="0">— wybierz rolę —</option>
+                </select>
+                <span asp-validation-for="RoleId" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Utwórz konto</button>
+            <a asp-action="Users" class="btn btn-link">Anuluj</a>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

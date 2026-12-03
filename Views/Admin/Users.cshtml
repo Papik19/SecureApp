@@ -1,0 +1,67 @@
+﻿@model List<User>
+@{
+    ViewData["Title"] = "Użytkownicy";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Użytkownicy</h1>
+    <a asp-action="CreateUser" class="btn btn-primary">Dodaj użytkownika</a>
+</div>
+
+<table class="table table-sm table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Login</th>
+            <th>Imię i nazwisko</th>
+            <th>Rola</th>
+            <th>Status</th>
+            <th>2FA</th>
+            <th>Ostatnie logowanie</th>
+            <th class="text-end">Akcje</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in Model)
+        {
+            <tr>
+                <td>@u.Login</td>
+                <td>@u.FirstName @u.LastName</td>
+                <td>@u.Role.Name</td>
+                <td>
+                    @if (u.IsBlocked)
+                    {
+                        <span class="badge bg-danger">zablokowany</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">aktywny</span>
+                    }
+                    @if (u.MustChangePassword)
+                    {
+                        <span class="badge bg-warning text-dark">hasło jednorazowe do @u.OneTimePasswordExpiresAt.ToLocalText()</span>
+                    }
+                </td>
+                <td>@(u.TotpEnabled ? "tak" : "nie")</td>
+                <td>@u.LastLoginAt.ToLocalText()</td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="EditUser" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Edytuj</a>
+                    @if (!u.IsSystemAccount)
+                    {
+                        <form asp-action="ToggleBlock" asp-route-id="@u.Id" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm @(u.IsBlocked ? "btn-outline-success" : "btn-outline-warning")">
+                                @(u.IsBlocked ? "Odblokuj" : "Zablokuj")
+                            </button>
+                        </form>
+                        <form asp-action="DeleteUser" asp-route-id="@u.Id" method="post" class="d-inline"
+                              data-confirm="Usunąć użytkownika @u.Login? Tej operacji nie można cofnąć.">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Usuń</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="badge bg-dark">konto stałe</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

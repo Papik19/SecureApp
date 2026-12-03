@@ -1,0 +1,46 @@
+﻿@model TwoFactorViewModel
+@{
+    ViewData["Title"] = "Uwierzytelnianie dwuskładnikowe";
+}
+<h1 class="h3 mb-3">Uwierzytelnianie dwuskładnikowe (TOTP)</h1>
+
+@if (Model.Enabled)
+{
+    <div class="alert alert-success">2FA jest włączone. Przy logowaniu, po haśle, aplikacja poprosi o kod z telefonu.</div>
+    <form asp-action="DisableTwoFactor" method="post" class="row g-2 align-items-end" data-confirm="Na pewno wyłączyć 2FA?">
+        <div class="col-auto">
+            <label for="password" class="form-label">Hasło (potwierdzenie)</label>
+            <input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-danger">Wyłącz 2FA</button>
+        </div>
+    </form>
+}
+else
+{
+    <ol>
+        <li>Zainstaluj aplikację uwierzytelniającą (Google Authenticator, Microsoft Authenticator, Aegis).</li>
+        <li>Zeskanuj kod QR albo wpisz klucz ręcznie.</li>
+        <li>Wpisz 6-cyfrowy kod z aplikacji, aby potwierdzić konfigurację.</li>
+    </ol>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <img src="@Model.QrCodeDataUri" alt="Kod QR do konfiguracji TOTP" class="img-fluid border" />
+        </div>
+        <div class="col-md-8">
+            <p class="mb-1">Klucz do wpisania ręcznie:</p>
+            <p><code class="fs-5">@string.Join(" ", Enumerable.Range(0, (Model.SecretBase32!.Length + 3) / 4).Select(i => Model.SecretBase32.Substring(i * 4, Math.Min(4, Model.SecretBase32.Length - i * 4))))</code></p>
+            <form asp-action="EnableTwoFactor" method="post">
+                <partial name="_FormErrors" />
+                <input type="hidden" asp-for="ProtectedSecret" />
+                <div class="mb-3">
+                    <label asp-for="Code" class="form-label"></label>
+                    <input asp-for="Code" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
+                    <span asp-validation-for="Code" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">Włącz 2FA</button>
+            </form>
+        </div>
+    </div>
+}
