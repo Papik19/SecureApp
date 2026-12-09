@@ -37,6 +37,20 @@
                         <input asp-for="PasswordHistoryCount" class="form-control" />
                         <span asp-validation-for="PasswordHistoryCount" class="text-danger small"></span>
                     </div>
+                    <hr />
+                    <h2 class="h6">Ochrona przed atakami na logowanie (moduł 2)</h2>
+                    <div class="mb-3">
+                        <label asp-for="MaxFailedLoginAttempts" class="form-label"></label>
+                        <input asp-for="MaxFailedLoginAttempts" class="form-control" />
+                        <div class="form-text">Czas blokady konta: 15 minut. Licznik dotyczy loginu, także nieistniejącego.</div>
+                        <span asp-validation-for="MaxFailedLoginAttempts" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="MaxFailedAttemptsPerIp" class="form-label"></label>
+                        <input asp-for="MaxFailedAttemptsPerIp" class="form-control" />
+                        <div class="form-text">Ochrona przed password spraying: po przekroczeniu limitu adres IP jest blokowany na 15 minut, niezależnie od loginu.</div>
+                        <span asp-validation-for="MaxFailedAttemptsPerIp" class="text-danger small"></span>
+                    </div>
                     <button type="submit" class="btn btn-primary">Zapisz ustawienia</button>
                 </form>
             </div>

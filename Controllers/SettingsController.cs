@@ -7,7 +7,6 @@ using SecureApp.ViewModels;
 
 namespace SecureApp.Controllers;
 
-
 [RequirePermission(Perm.SettingsManage)]
 public class SettingsController : Controller
 {
@@ -25,7 +24,9 @@ public class SettingsController : Controller
             ForbiddenWordsRuleEnabled = s.ForbiddenWordsRuleEnabled,
             PasswordExpiryDays = s.PasswordExpiryDays,
             SessionIdleMinutes = s.SessionIdleMinutes,
-            PasswordHistoryCount = s.PasswordHistoryCount
+            PasswordHistoryCount = s.PasswordHistoryCount,
+            MaxFailedLoginAttempts = s.MaxFailedLoginAttempts,
+            MaxFailedAttemptsPerIp = s.MaxFailedAttemptsPerIp
         }));
     }
 
@@ -40,6 +41,8 @@ public class SettingsController : Controller
         s.PasswordExpiryDays = model.PasswordExpiryDays;
         s.SessionIdleMinutes = model.SessionIdleMinutes;
         s.PasswordHistoryCount = model.PasswordHistoryCount;
+        s.MaxFailedLoginAttempts = model.MaxFailedLoginAttempts;
+        s.MaxFailedAttemptsPerIp = model.MaxFailedAttemptsPerIp;
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "Zapisano ustawienia bezpieczeństwa.";

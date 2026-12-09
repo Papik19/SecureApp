@@ -32,3 +32,17 @@ body {
 .article-content {
     white-space: pre-wrap;
 }
+
+.hp-field {
+    position: absolute;
+    left: -10000px;
+    top: auto;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+
+.event-ua {
+    max-width: 220px;
+}

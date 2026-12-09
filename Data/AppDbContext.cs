@@ -16,6 +16,8 @@ public class AppDbContext : DbContext
     public DbSet<SecuritySettings> SecuritySettings => Set<SecuritySettings>();
     public DbSet<ForbiddenWord> ForbiddenWords => Set<ForbiddenWord>();
     public DbSet<Article> Articles => Set<Article>();
+    public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -48,6 +50,12 @@ public class AppDbContext : DbContext
         b.Entity<Article>()
             .HasOne(a => a.Author).WithMany()
             .HasForeignKey(a => a.AuthorId).OnDelete(DeleteBehavior.SetNull);
+
+        b.Entity<SecuritySettings>().Property(s => s.MaxFailedLoginAttempts).HasDefaultValue(5);
+        b.Entity<SecuritySettings>().Property(s => s.MaxFailedAttemptsPerIp).HasDefaultValue(20);
+
+        b.Entity<SecurityEvent>().HasIndex(e => e.CreatedAt);
+        b.Entity<SecurityEvent>().HasIndex(e => e.Type);
     }
 }
 

@@ -70,6 +70,26 @@ namespace SecureApp.Migrations
                     b.ToTable("ForbiddenWords");
                 });
 
+            modelBuilder.Entity("SecureApp.Models.LoginThrottle", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("LockedUntil")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("WindowStartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("LoginThrottles");
+                });
+
             modelBuilder.Entity("SecureApp.Models.PasswordHistoryEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -157,6 +177,45 @@ namespace SecureApp.Migrations
                     b.ToTable("RolePermissions");
                 });
 
+            modelBuilder.Entity("SecureApp.Models.SecurityEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Login")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Type");
+
+                    b.ToTable("SecurityEvents");
+                });
+
             modelBuilder.Entity("SecureApp.Models.SecuritySettings", b =>
                 {
                     b.Property<int>("Id")
@@ -165,6 +224,16 @@ namespace SecureApp.Migrations
 
                     b.Property<bool>("ForbiddenWordsRuleEnabled")
                         .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxFailedAttemptsPerIp")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(20);
+
+                    b.Property<int>("MaxFailedLoginAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(5);
 
                     b.Property<int>("MinPasswordLength")
                         .HasColumnType("INTEGER");

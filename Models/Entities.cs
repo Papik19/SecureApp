@@ -9,7 +9,6 @@ public class User
     [MaxLength(32)]
     public string Login { get; set; } = "";
 
-   
     [MaxLength(32)]
     public string NormalizedLogin { get; set; } = "";
 
@@ -19,19 +18,16 @@ public class User
     [MaxLength(100)]
     public string LastName { get; set; } = "";
 
-    
     [MaxLength(200)]
     public string PasswordHash { get; set; } = "";
 
     public int RoleId { get; set; }
     public Role Role { get; set; } = null!;
 
-    
     public bool IsSystemAccount { get; set; }
 
     public bool IsBlocked { get; set; }
 
-    
     public bool MustChangePassword { get; set; }
     public DateTime? OneTimePasswordExpiresAt { get; set; }
 
@@ -39,11 +35,10 @@ public class User
     public DateTime CreatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
 
-    
     public bool TotpEnabled { get; set; }
     [MaxLength(500)]
     public string? TotpSecretProtected { get; set; }   
-    public long TotpLastTimeStep { get; set; }          
+    public long TotpLastTimeStep { get; set; }         
 
     public List<PasswordHistoryEntry> PasswordHistory { get; set; } = new();
 }
@@ -96,7 +91,7 @@ public class PasswordHistoryEntry
 public class UserSession
 {
     [MaxLength(32)]
-    public string Id { get; set; } = "";      
+    public string Id { get; set; } = "";     
 
     public int UserId { get; set; }
     public User User { get; set; } = null!;
@@ -115,11 +110,46 @@ public class UserSession
 public class SecuritySettings
 {
     public int Id { get; set; }
-    public int MinPasswordLength { get; set; } = 14;          
-    public bool ForbiddenWordsRuleEnabled { get; set; }         
+    public int MinPasswordLength { get; set; } = 14;           
+    public bool ForbiddenWordsRuleEnabled { get; set; }        
     public int PasswordExpiryDays { get; set; }                
     public int SessionIdleMinutes { get; set; } = 15;
     public int PasswordHistoryCount { get; set; } = 5;
+
+    public int MaxFailedLoginAttempts { get; set; } = 5;       
+    public int MaxFailedAttemptsPerIp { get; set; } = 20;    
+}
+
+public class LoginThrottle
+{
+    [Key]
+    [MaxLength(100)]
+    public string Key { get; set; } = "";
+
+    public int FailedCount { get; set; }
+    public DateTime WindowStartedAt { get; set; }
+    public DateTime? LockedUntil { get; set; }
+}
+
+public class SecurityEvent
+{
+    public int Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    [MaxLength(40)]
+    public string Type { get; set; } = "";
+
+    [MaxLength(64)]
+    public string? Login { get; set; }
+
+    [MaxLength(64)]
+    public string? IpAddress { get; set; }
+
+    [MaxLength(256)]
+    public string? UserAgent { get; set; }
+
+    [MaxLength(500)]
+    public string? Details { get; set; }
 }
 
 public class ForbiddenWord

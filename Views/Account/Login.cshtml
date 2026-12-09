@@ -1,4 +1,5 @@
 ﻿@model LoginViewModel
+@inject CaptchaService Captcha
 @{
     ViewData["Title"] = "Logowanie";
 }
@@ -14,6 +15,28 @@
         {
             <div class="alert alert-info">Wylogowano.</div>
         }
+        @if (Model.LockedUntilUtc.HasValue)
+        {
+            var until = DateTime.SpecifyKind(Model.LockedUntilUtc.Value, DateTimeKind.Utc);
+            var left = until - DateTime.UtcNow;
+            if (left < TimeSpan.Zero) { left = TimeSpan.Zero; }
+            var untilMs = new DateTimeOffset(until).ToUnixTimeMilliseconds();
+            <div class="alert alert-danger">
+                @if (Model.LockedByIp)
+                {
+                    <strong>Zbyt wiele nieudanych prób logowania z Twojego adresu IP.</strong>
+                }
+                else
+                {
+                    <strong>Konto tymczasowo zablokowane po zbyt wielu nieudanych próbach logowania.</strong>
+                }
+                <div class="mt-1">
+                    Pozostały czas blokady:
+                    <span class="fw-bold" data-countdown-until="@untilMs">@($"{(int)left.TotalMinutes}:{left.Seconds:D2}")</span>
+                    (do @until.ToLocalText())
+                </div>
+            </div>
+        }
 
         <form asp-action="Login" method="post" autocomplete="on">
             <partial name="_FormErrors" />
@@ -28,10 +51,21 @@
                 <input asp-for="Password" class="form-control" autocomplete="current-password" />
                 <span asp-validation-for="Password" class="text-danger small"></span>
             </div>
+
+            <div class="hp-field" aria-hidden="true">
+                <label for="Website">Strona WWW</label>
+                <input type="text" id="Website" name="Website" value="" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <div class="mb-3">
+                <div class="cf-turnstile" data-sitekey="@Captcha.TurnstileSiteKey" data-language="pl"></div>
+            </div>
+
             <button type="submit" class="btn btn-primary w-100">Zaloguj</button>
         </form>
     </div>
 </div>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 }

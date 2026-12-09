@@ -5,14 +5,12 @@ using Microsoft.EntityFrameworkCore;
 using SecureApp.Data;
 using SecureApp.Security;
 
-
 bool resetAdmin = args.Contains("--reset-admin");
-var builder = WebApplication.CreateBuilder(args.Where(a => a != "--reset-admin").ToArray());
-
+bool clearLocks = args.Contains("--clear-locks");
+var builder = WebApplication.CreateBuilder(args.Where(a => a != "--reset-admin" && a != "--clear-locks").ToArray());
 
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Default")));
-
 
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "keys")))
@@ -24,19 +22,25 @@ builder.Services.AddScoped<PasswordService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<DbSeeder>();
 
+builder.Services.AddScoped<LoginThrottleService>();
+builder.Services.AddScoped<SecurityEventLogger>();
+builder.Services.Configure<CaptchaOptions>(builder.Configuration.GetSection("Captcha"));
+builder.Services.Configure<CanaryOptions>(builder.Configuration.GetSection("Canary"));
+builder.Services.AddHttpClient<CaptchaService>(c => c.Timeout = TimeSpan.FromSeconds(10));
+builder.Services.AddHttpClient<CanaryService>(c => c.Timeout = TimeSpan.FromSeconds(5));
 
 builder.Services.AddAuthentication(AuthSchemes.Main)
     .AddCookie(AuthSchemes.Main, o =>
     {
         o.Cookie.Name = "SecureApp.Auth";
         o.Cookie.HttpOnly = true;                              
-        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;     
-        o.Cookie.SameSite = SameSiteMode.Strict;               
+        o.Cookie.SecurePolicy = CookieSecurePolicy.Always;    
+        o.Cookie.SameSite = SameSiteMode.Strict;              
         o.LoginPath = "/Account/Login";
         o.LogoutPath = "/Account/Logout";
         o.AccessDeniedPath = "/Home/Error/403";
-        o.ExpireTimeSpan = TimeSpan.FromHours(8);              
-        o.SlidingExpiration = false;                           
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);             
+        o.SlidingExpiration = false;                        
         o.Events.OnValidatePrincipal = SessionCookieEvents.ValidateAsync;
         o.Events.OnRedirectToLogin = SessionCookieEvents.RedirectToLogin;
         o.Events.OnRedirectToAccessDenied = SessionCookieEvents.AccessDenied;
@@ -51,7 +55,6 @@ builder.Services.AddAuthentication(AuthSchemes.Main)
         o.LoginPath = "/Account/Login";
     });
 
-
 builder.Services.AddAuthorization(o =>
 {
     o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
@@ -65,12 +68,17 @@ builder.Services.AddControllersWithViews(o =>
 
 var app = builder.Build();
 
-
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
     await scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync(resetAdmin);
+
+    if (clearLocks)
+    {
+        int removed = await db.LoginThrottles.ExecuteDeleteAsync();
+        Console.WriteLine($"Usuniêto blokady i liczniki logowania: {removed}");
+    }
 }
 
 if (!app.Environment.IsDevelopment())
@@ -83,7 +91,6 @@ app.UseStatusCodePagesWithReExecute("/Home/Error/{0}");
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-
 app.Use(async (context, next) =>
 {
     var h = context.Response.Headers;
@@ -92,7 +99,11 @@ app.Use(async (context, next) =>
     h["Referrer-Policy"] = "no-referrer";
     h["Cache-Control"] = "no-store";   
     h["Content-Security-Policy"] =
-        "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
+        "default-src 'self'; " +
+        "script-src 'self' https://challenges.cloudflare.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; " +
+        "frame-src https://challenges.cloudflare.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; " +
+        "style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
     await next();
 });
 

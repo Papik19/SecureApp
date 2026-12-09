@@ -10,6 +10,7 @@ public static class Perm
     public const string ReportsView = "reports.view";
     public const string UsersManage = "users.manage";
     public const string SettingsManage = "settings.manage";
+    public const string SecurityLogView = "security.log";
 
     public static readonly (string Code, string Description)[] All =
     {
@@ -21,6 +22,7 @@ public static class Perm
         (ReportsView, "Podgląd raportów i statystyk"),
         (UsersManage, "Zarządzanie kontami użytkowników"),
         (SettingsManage, "Zarządzanie ustawieniami bezpieczeństwa i słownikiem zakazanych słów"),
+        (SecurityLogView, "Podgląd dziennika zdarzeń bezpieczeństwa i zdejmowanie blokad logowania"),
     };
 }
 
@@ -35,7 +37,7 @@ public static class RoleNames
     public static readonly Dictionary<string, (string Description, string[] Permissions)> Matrix = new()
     {
         [Administrator] = ("Zarządzanie kontami i ustawieniami bezpieczeństwa (bez dostępu do treści)",
-            new[] { Perm.UsersManage, Perm.SettingsManage }),
+            new[] { Perm.UsersManage, Perm.SettingsManage, Perm.SecurityLogView }),
         [Kierownik] = ("Nadzór nad treścią: publikacja, usuwanie, raporty",
             new[] { Perm.ArticlesRead, Perm.ArticlesPublish, Perm.ArticlesDelete, Perm.ReportsView }),
         [Redaktor] = ("Tworzenie i redagowanie wszystkich artykułów, publikacja",
@@ -50,5 +52,5 @@ public static class RoleNames
 public static class AuthSchemes
 {
     public const string Main = "Cookies";
-    public const string TwoFactor = "TwoFactor";   
+    public const string TwoFactor = "TwoFactor";  
 }

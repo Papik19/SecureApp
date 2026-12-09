@@ -1,0 +1,142 @@
+﻿@model SecurityViewModel
+@{
+    ViewData["Title"] = "Bezpieczeństwo";
+    var now = DateTime.UtcNow;
+}
+<h1 class="h3 mb-4">Bezpieczeństwo – blokady i dziennik zdarzeń</h1>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Konfiguracja ochrony</div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item">
+                    <strong>Turnstile (logowanie):</strong>
+                    @if (Model.TurnstileTestMode)
+                    {
+                        <span class="badge bg-warning text-dark">klucze testowe</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">klucze produkcyjne</span>
+                    }
+                </li>
+                <li class="list-group-item">
+                    <strong>reCAPTCHA (zmiana hasła):</strong>
+                    @if (Model.ReCaptchaTestMode)
+                    {
+                        <span class="badge bg-warning text-dark">klucze testowe</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success">klucze produkcyjne</span>
+                    }
+                </li>
+                <li class="list-group-item">
+                    <strong>Konta-pułapki:</strong> @string.Join(", ", Model.HoneyAccounts)
+                </li>
+                <li class="list-group-item">
+                    <strong>Alert Canarytokens:</strong>
+                    @if (Model.CanaryConfigured)
+                    {
+                        <span class="badge bg-success">skonfigurowany</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">brak Canary:AlertUrl</span>
+                    }
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Blokady i liczniki nieudanych prób (ostatnie 15 min)</span>
+                @if (Model.Throttles.Count > 0)
+                {
+                    <form asp-action="UnlockAll" method="post" class="m-0" data-confirm="Zdjąć wszystkie blokady?">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Zdejmij wszystkie</button>
+                    </form>
+                }
+            </div>
+            <table class="table table-sm mb-0 align-middle">
+                <thead><tr><th>Typ</th><th>Login / IP</th><th>Błędy</th><th>Stan</th><th></th></tr></thead>
+                <tbody>
+                    @if (Model.Throttles.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-muted">Brak blokad.</td></tr>
+                    }
+                    @foreach (var t in Model.Throttles)
+                    {
+                        var isIp = t.Key.StartsWith("ip:");
+                        var value = t.Key.Substring(t.Key.IndexOf(':') + 1);
+                        var locked = t.LockedUntil.HasValue && t.LockedUntil.Value > now;
+                        <tr>
+                            <td>@(isIp ? "adres IP" : "login")</td>
+                            <td><code>@value</code></td>
+                            <td>@t.FailedCount</td>
+                            <td>
+                                @if (locked)
+                                {
+                                    var untilMs = new DateTimeOffset(DateTime.SpecifyKind(t.LockedUntil!.Value, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
+                                    <span class="badge bg-danger">zablokowany</span>
+                                    <span class="small">jeszcze <span data-countdown-until="@untilMs"></span></span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">licznik</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="Unlock" method="post" class="m-0">
+                                    <input type="hidden" name="key" value="@t.Key" />
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Odblokuj</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">Dziennik zdarzeń (ostatnie 300)</h2>
+    <form asp-action="Index" method="get" class="d-flex gap-2">
+        <select name="type" class="form-select form-select-sm">
+            <option value="">— wszystkie typy —</option>
+            @foreach (var kv in SecurityEventTypes.Display)
+            {
+                if (Model.TypeFilter == kv.Key)
+                {
+                    <option value="@kv.Key" selected>@kv.Value.Label</option>
+                }
+                else
+                {
+                    <option value="@kv.Key">@kv.Value.Label</option>
+                }
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Filtruj</button>
+    </form>
+</div>
+<table class="table table-sm table-striped align-middle small">
+    <thead><tr><th>Czas</th><th>Zdarzenie</th><th>Login</th><th>IP</th><th>Szczegóły</th><th>User-Agent</th></tr></thead>
+    <tbody>
+        @foreach (var e in Model.Events)
+        {
+            var d = SecurityEventTypes.Display.TryGetValue(e.Type, out var disp) ? disp : (Label: e.Type, Css: "bg-secondary");
+            <tr>
+                <td class="text-nowrap">@DateTime.SpecifyKind(e.CreatedAt, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                <td><span class="badge @d.Css">@d.Label</span></td>
+                <td>@e.Login</td>
+                <td><code>@e.IpAddress</code></td>
+                <td>@e.Details</td>
+                <td class="text-muted text-truncate event-ua" title="@e.UserAgent">@e.UserAgent</td>
+            </tr>
+        }
+    </tbody>
+</table>

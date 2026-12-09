@@ -18,6 +18,11 @@ public class LoginViewModel
     public string? ReturnUrl { get; set; }
     public bool Expired { get; set; }
     public bool LoggedOut { get; set; }
+
+    public string? Website { get; set; }
+
+    public DateTime? LockedUntilUtc { get; set; }
+    public bool LockedByIp { get; set; }
 }
 
 public class TwoFactorLoginViewModel
@@ -46,7 +51,6 @@ public class ChangePasswordViewModel
     [Display(Name = "Powtórz nowe hasło")]
     public string ConfirmPassword { get; set; } = "";
 
-  
     public bool IsForced { get; set; }
     public string? ForcedReason { get; set; }
     public int MinLength { get; set; }
@@ -124,6 +128,14 @@ public class SettingsViewModel
     [Display(Name = "Liczba poprzednich haseł, których nie można użyć ponownie")]
     public int PasswordHistoryCount { get; set; }
 
+    [Range(1, 50, ErrorMessage = "Dozwolony zakres: 1–50.")]
+    [Display(Name = "Liczba błędnych logowań, po której konto jest blokowane na 15 minut")]
+    public int MaxFailedLoginAttempts { get; set; }
+
+    [Range(0, 1000, ErrorMessage = "Dozwolony zakres: 0–1000.")]
+    [Display(Name = "Limit błędnych logowań z jednego adresu IP w ciągu 15 minut (0 = wyłączony)")]
+    public int MaxFailedAttemptsPerIp { get; set; }
+
     public List<ForbiddenWord> Words { get; set; } = new();
 }
 
@@ -160,4 +172,15 @@ public class ReportViewModel
     public int ActiveSessions { get; set; }
     public int PublishedArticles { get; set; }
     public int DraftArticles { get; set; }
+}
+
+public class SecurityViewModel
+{
+    public List<LoginThrottle> Throttles { get; set; } = new();
+    public List<SecurityEvent> Events { get; set; } = new();
+    public string? TypeFilter { get; set; }
+    public IReadOnlyList<string> HoneyAccounts { get; set; } = Array.Empty<string>();
+    public bool CanaryConfigured { get; set; }
+    public bool TurnstileTestMode { get; set; }
+    public bool ReCaptchaTestMode { get; set; }
 }
