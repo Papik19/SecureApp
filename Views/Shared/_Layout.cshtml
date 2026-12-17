@@ -1,8 +1,10 @@
-﻿@{
+﻿@inject AlertService AlertsSvc
+@{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
     var my = isAuthenticated ? await Perms.GetAsync(User) : Array.Empty<string>();
     var idleMinutes = Context.Items[SessionCookieEvents.SessionIdleMinutesKey] as int? ?? 0;
     var mustChange = Context.Items[SessionCookieEvents.MustChangePasswordKey] is true;
+    var unreadAlerts = my.Contains(Perm.SecurityLogView) && !mustChange ? await AlertsSvc.CountUnreadAsync() : 0;
 }
 <!DOCTYPE html>
 <html lang="pl">
@@ -44,6 +46,16 @@
                             @if (my.Contains(Perm.SecurityLogView))
                             {
                                 <li class="nav-item"><a class="nav-link" asp-controller="Security" asp-action="Index">Bezpieczeństwo</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Audit" asp-action="Index">Dziennik</a></li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Alerts" asp-action="Index">
+                                        Alerty
+                                        @if (unreadAlerts > 0)
+                                        {
+                                            <span class="badge bg-danger">@unreadAlerts</span>
+                                        }
+                                    </a>
+                                </li>
                             }
                         </ul>
                         <ul class="navbar-nav">
@@ -68,6 +80,13 @@
 
     <div class="container">
         <main role="main" class="pb-5">
+            @if (unreadAlerts > 0)
+            {
+                <div class="alert alert-danger d-flex justify-content-between align-items-center">
+                    <span>🔔 <strong>Nowe alerty bezpieczeństwa: @unreadAlerts</strong></span>
+                    <a asp-controller="Alerts" asp-action="Index" class="btn btn-sm btn-danger">Pokaż alerty</a>
+                </div>
+            }
             @if (TempData["Success"] is string success)
             {
                 <div class="alert alert-success">@success</div>

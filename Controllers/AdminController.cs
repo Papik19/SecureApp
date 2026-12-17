@@ -9,18 +9,22 @@ using SecureApp.ViewModels;
 
 namespace SecureApp.Controllers;
 
-
 [RequirePermission(Perm.UsersManage)]
 public class AdminController : Controller
 {
     private readonly AppDbContext _db;
     private readonly PasswordService _passwords;
+    private readonly SecurityEventLogger _events;
 
-    public AdminController(AppDbContext db, PasswordService passwords)
+    public AdminController(AppDbContext db, PasswordService passwords, SecurityEventLogger events)
     {
         _db = db;
         _passwords = passwords;
+        _events = events;
     }
+
+    private Task LogAsync(string type, string target, string details) =>
+        _events.LogAsync(type, User.Identity?.Name, HttpContext.ClientIp(), HttpContext.UserAgent(), details, target);
 
     public async Task<IActionResult> Users()
     {
@@ -29,8 +33,6 @@ public class AdminController : Controller
             .ToListAsync();
         return View(users);
     }
-
-    
 
     [HttpGet]
     public async Task<IActionResult> CreateUser() =>
@@ -61,10 +63,12 @@ public class AdminController : Controller
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
 
+        var roleName = (await _db.Roles.FindAsync(user.RoleId))?.Name;
+        await LogAsync(SecurityEventTypes.UserCreated, user.Login,
+            $"Utworzono konto {user.FirstName} {user.LastName}, rola: {roleName}; nadano hasło jednorazowe");
+
         return OneTimePasswordView(user, otp, isReset: false);
     }
-
- 
 
     [HttpGet]
     public async Task<IActionResult> EditUser(int id)
@@ -91,7 +95,7 @@ public class AdminController : Controller
         var user = await _db.Users.FindAsync(id);
         if (user == null) return NotFound();
 
-        ModelState.Remove(nameof(model.Login)); 
+        ModelState.Remove(nameof(model.Login));  
         if (user.IsSystemAccount) ModelState.Remove(nameof(model.RoleId));  
         else await ValidateRoleAsync(model.RoleId);
 
@@ -105,16 +109,28 @@ public class AdminController : Controller
             return View(await WithRolesAsync(model));
         }
 
+        var oldName = $"{user.FirstName} {user.LastName}";
+        int oldRoleId = user.RoleId;
+
         user.FirstName = model.FirstName.Trim();
         user.LastName = model.LastName.Trim();
-        if (!user.IsSystemAccount) user.RoleId = model.RoleId;  
+        if (!user.IsSystemAccount) user.RoleId = model.RoleId; 
         await _db.SaveChangesAsync();
+
+        var newName = $"{user.FirstName} {user.LastName}";
+        if (newName != oldName)
+            await LogAsync(SecurityEventTypes.UserUpdated, user.Login, $"Imię i nazwisko: {oldName} → {newName}");
+        if (user.RoleId != oldRoleId)
+        {
+            var oldRole = (await _db.Roles.FindAsync(oldRoleId))?.Name;
+            var newRole = (await _db.Roles.FindAsync(user.RoleId))?.Name;
+            await LogAsync(SecurityEventTypes.RoleChanged, user.Login, $"Rola: {oldRole} → {newRole}");
+        }
 
         TempData["Success"] = $"Zapisano zmiany użytkownika {user.Login}.";
         return RedirectToAction(nameof(Users));
     }
 
-    
 
     [HttpPost]
     public async Task<IActionResult> ToggleBlock(int id)
@@ -125,7 +141,10 @@ public class AdminController : Controller
 
         user.IsBlocked = !user.IsBlocked;
         await _db.SaveChangesAsync();
-        if (user.IsBlocked) await _db.RevokeSessionsAsync(user.Id); 
+        if (user.IsBlocked) await _db.RevokeSessionsAsync(user.Id);   
+
+        await LogAsync(user.IsBlocked ? SecurityEventTypes.UserBlocked : SecurityEventTypes.UserUnblocked, user.Login,
+            user.IsBlocked ? "Konto zablokowane, sesje zakończone" : "Konto odblokowane");
 
         TempData["Success"] = user.IsBlocked
             ? $"Zablokowano konto {user.Login} i zakończono jego sesje."
@@ -140,10 +159,14 @@ public class AdminController : Controller
         if (user == null) return NotFound();
         if (user.IsSystemAccount) return Forbid();   
 
+        var login = user.Login;
+        var fullName = $"{user.FirstName} {user.LastName}";
         _db.Users.Remove(user);
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Usunięto użytkownika {user.Login}.";
+        await LogAsync(SecurityEventTypes.UserDeleted, login, $"Usunięto konto {fullName}");
+
+        TempData["Success"] = $"Usunięto użytkownika {login}.";
         return RedirectToAction(nameof(Users));
     }
 
@@ -164,10 +187,11 @@ public class AdminController : Controller
         await _db.SaveChangesAsync();
         await _db.RevokeSessionsAsync(user.Id);
 
+        await LogAsync(SecurityEventTypes.UserPasswordReset, user.Login,
+            "Nadano nowe hasło jednorazowe" + (resetTwoFactor ? ", wyłączono 2FA" : ""));
+
         return OneTimePasswordView(user, otp, isReset: true);
     }
-
-   
 
     private IActionResult OneTimePasswordView(User user, string otp, bool isReset) =>
         View("OneTimePassword", new OneTimePasswordViewModel

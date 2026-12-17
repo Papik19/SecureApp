@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureApp.Data;
+using SecureApp.Helpers;
 using SecureApp.Security;
 using SecureApp.ViewModels;
 
@@ -22,7 +23,7 @@ public class SecurityController : Controller
         _canary = canary;
     }
 
-    public async Task<IActionResult> Index(string? type = null)
+    public async Task<IActionResult> Index()
     {
         var now = DateTime.UtcNow;
         var windowStart = now - LoginThrottleService.LockoutDuration;
@@ -33,15 +34,9 @@ public class SecurityController : Controller
             .ThenByDescending(t => t.FailedCount)
             .ToListAsync();
 
-        var query = _db.SecurityEvents.AsQueryable();
-        if (!string.IsNullOrEmpty(type)) query = query.Where(e => e.Type == type);
-        var events = await query.OrderByDescending(e => e.Id).Take(300).ToListAsync();
-
         return View(new SecurityViewModel
         {
             Throttles = throttles,
-            Events = events,
-            TypeFilter = type,
             HoneyAccounts = _canary.HoneyAccounts,
             CanaryConfigured = _canary.IsConfigured,
             TurnstileTestMode = _captcha.TurnstileInTestMode,
@@ -57,7 +52,8 @@ public class SecurityController : Controller
         {
             _db.LoginThrottles.Remove(t);
             await _db.SaveChangesAsync();
-            await _events.LogAsync(SecurityEventTypes.AdminUnlock, User.Identity?.Name, null, null, $"Odblokowano: {key}");
+            await _events.LogAsync(SecurityEventTypes.AdminUnlock, User.Identity?.Name, HttpContext.ClientIp(), HttpContext.UserAgent(),
+                $"Zdjęto blokadę: {key}");
             TempData["Success"] = $"Zdjęto blokadę: {key}";
         }
         return RedirectToAction(nameof(Index));
@@ -67,7 +63,8 @@ public class SecurityController : Controller
     public async Task<IActionResult> UnlockAll()
     {
         int removed = await _db.LoginThrottles.ExecuteDeleteAsync();
-        await _events.LogAsync(SecurityEventTypes.AdminUnlock, User.Identity?.Name, null, null, $"Usunięto wszystkie blokady i liczniki ({removed})");
+        await _events.LogAsync(SecurityEventTypes.AdminUnlock, User.Identity?.Name, HttpContext.ClientIp(), HttpContext.UserAgent(),
+            $"Zdjęto wszystkie blokady i liczniki ({removed})");
         TempData["Success"] = $"Usunięto wszystkie blokady i liczniki ({removed}).";
         return RedirectToAction(nameof(Index));
     }

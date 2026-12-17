@@ -488,3 +488,6 @@ app.db
 app.db-shm
 app.db-wal
 keys/
+
+# Modu³ 3 – kotwica dziennika (lokalna)
+audit/

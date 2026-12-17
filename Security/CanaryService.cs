@@ -1,11 +1,16 @@
-﻿using Microsoft.Extensions.Options;
+﻿using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Extensions.Options;
 
 namespace SecureApp.Security;
+
 public class CanaryOptions
 {
     public string[] HoneyAccounts { get; set; } = Array.Empty<string>();
 
     public string AlertUrl { get; set; } = "";
+
+    public string WebhookKey { get; set; } = "";
 }
 
 public class CanaryService
@@ -23,6 +28,12 @@ public class CanaryService
 
     public IReadOnlyList<string> HoneyAccounts => _options.HoneyAccounts;
     public bool IsConfigured => !string.IsNullOrWhiteSpace(_options.AlertUrl);
+
+    public bool WebhookEnabled => _options.WebhookKey.Length >= 16;
+
+    public bool IsValidWebhookKey(string? key) =>
+        WebhookEnabled && key != null &&
+        CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(_options.WebhookKey));
 
     public bool IsHoneyAccount(string normalizedLogin) =>
         _options.HoneyAccounts.Any(h => h.Trim().ToUpperInvariant() == normalizedLogin);

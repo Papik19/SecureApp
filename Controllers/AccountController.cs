@@ -38,6 +38,7 @@ public class AccountController : Controller
         _canary = canary;
     }
 
+
     [AllowAnonymous, HttpGet]
     public IActionResult Login(string? returnUrl = null, bool expired = false, bool loggedOut = false)
     {
@@ -106,7 +107,7 @@ public class AccountController : Controller
         bool passwordOk;
         if (user == null)
         {
-            _hasher.VerifyDummy(model.Password);  
+            _hasher.VerifyDummy(model.Password); 
             passwordOk = false;
         }
         else
@@ -212,7 +213,7 @@ public class AccountController : Controller
             return View(model);
         }
 
-        await _db.SaveChangesAsync(); 
+        await _db.SaveChangesAsync();  
         await _throttle.ResetAsync(loginKey);
         await HttpContext.SignOutAsync(AuthSchemes.TwoFactor);
         await SignInUserAsync(user);
@@ -229,7 +230,7 @@ public class AccountController : Controller
             var session = await _db.UserSessions.FindAsync(sessionId);
             if (session != null && session.RevokedAt == null)
             {
-                session.RevokedAt = DateTime.UtcNow;  
+                session.RevokedAt = DateTime.UtcNow;   
                 await _db.SaveChangesAsync();
             }
         }
@@ -265,20 +266,35 @@ public class AccountController : Controller
             return View(model);
         }
 
+        var reasons = new List<string>();
+        if (!ModelState.IsValid) reasons.Add("niepoprawnie wypełniony formularz (np. różne hasła)");
+
         if (!model.IsForced && !_hasher.Verify(user.PasswordHash, model.OldPassword ?? ""))
+        {
             ModelState.AddModelError(nameof(model.OldPassword), "Obecne hasło jest niepoprawne.");
+            reasons.Add("błędne obecne hasło");
+        }
 
         if (ModelState.IsValid)
         {
-            foreach (var error in await _passwords.ValidateAsync(model.NewPassword, user))
+            var policyErrors = await _passwords.ValidateAsync(model.NewPassword, user);
+            foreach (var error in policyErrors)
                 ModelState.AddModelError(nameof(model.NewPassword), error);
+        
+            if (policyErrors.Count > 0) reasons.Add($"nowe hasło nie spełnia polityki ({policyErrors.Count} naruszeń)");
         }
 
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid)
+        {
+            await _events.LogAsync(SecurityEventTypes.PasswordChangeFailed, user.NormalizedLogin, ip, ua,
+                "Powód: " + string.Join("; ", reasons));
+            return View(model);
+        }
 
         await _passwords.SetPasswordAsync(user, model.NewPassword);
         await _db.RevokeSessionsAsync(user.Id, exceptSessionId: User.GetSessionId());  
-        await _events.LogAsync(SecurityEventTypes.PasswordChanged, user.NormalizedLogin, ip, ua);
+        await _events.LogAsync(SecurityEventTypes.PasswordChanged, user.NormalizedLogin, ip, ua,
+            model.IsForced ? "Ustawiono własne hasło (wymuszona zmiana)" : "Zmiana hasła przez użytkownika; inne sesje zakończone");
 
         TempData["Success"] = "Hasło zostało zmienione.";
         return RedirectToAction("Index", "Home");
@@ -321,6 +337,8 @@ public class AccountController : Controller
 
         if (!_totp.VerifyCode(secret, model.Code, out long step))
         {
+            await _events.LogAsync(SecurityEventTypes.TotpEnabled, user.NormalizedLogin, ClientIp(),
+                Request.Headers.UserAgent.ToString(), "Błędny kod przy konfiguracji 2FA", result: EventResults.Failure);
             ModelState.AddModelError(nameof(model.Code), "Nieprawidłowy kod. Sprawdź, czy czas w telefonie jest ustawiony automatycznie.");
             return View("TwoFactor", SetupModel(user.Login, secret));
         }
@@ -329,6 +347,8 @@ public class AccountController : Controller
         user.TotpEnabled = true;
         user.TotpLastTimeStep = step;
         await _db.SaveChangesAsync();
+        await _events.LogAsync(SecurityEventTypes.TotpEnabled, user.NormalizedLogin, ClientIp(),
+            Request.Headers.UserAgent.ToString(), "Włączono uwierzytelnianie dwuskładnikowe (TOTP)");
 
         TempData["Success"] = "Uwierzytelnianie dwuskładnikowe (TOTP) zostało włączone.";
         return RedirectToAction(nameof(TwoFactor));
@@ -340,6 +360,8 @@ public class AccountController : Controller
         var user = await CurrentUserAsync();
         if (!_hasher.Verify(user.PasswordHash, password ?? ""))
         {
+            await _events.LogAsync(SecurityEventTypes.TotpDisabled, user.NormalizedLogin, ClientIp(),
+                Request.Headers.UserAgent.ToString(), "Odmowa: błędne hasło", result: EventResults.Failure);
             TempData["Error"] = "Niepoprawne hasło – 2FA nie zostało wyłączone.";
             return RedirectToAction(nameof(TwoFactor));
         }
@@ -348,6 +370,8 @@ public class AccountController : Controller
         user.TotpSecretProtected = null;
         user.TotpLastTimeStep = 0;
         await _db.SaveChangesAsync();
+        await _events.LogAsync(SecurityEventTypes.TotpDisabled, user.NormalizedLogin, ClientIp(),
+            Request.Headers.UserAgent.ToString(), "Wyłączono uwierzytelnianie dwuskładnikowe");
 
         TempData["Success"] = "Uwierzytelnianie dwuskładnikowe zostało wyłączone.";
         return RedirectToAction(nameof(TwoFactor));
@@ -377,13 +401,7 @@ public class AccountController : Controller
         return View(nameof(Login), model);
     }
 
-    private string ClientIp()
-    {
-        var ip = HttpContext.Connection.RemoteIpAddress;
-        if (ip == null) return "unknown";
-        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
-        return ip.ToString();
-    }
+    private string ClientIp() => HttpContext.ClientIp();
 
     private static string Cut(string s, int max) => s.Length <= max ? s : s[..max];
 

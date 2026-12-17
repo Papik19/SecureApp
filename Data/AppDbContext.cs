@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<Article> Articles => Set<Article>();
     public DbSet<LoginThrottle> LoginThrottles => Set<LoginThrottle>();
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+    public DbSet<SecurityAlert> SecurityAlerts => Set<SecurityAlert>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -56,6 +57,10 @@ public class AppDbContext : DbContext
 
         b.Entity<SecurityEvent>().HasIndex(e => e.CreatedAt);
         b.Entity<SecurityEvent>().HasIndex(e => e.Type);
+        b.Entity<SecurityEvent>().HasIndex(e => e.Login);
+
+        b.Entity<SecurityAlert>().HasIndex(a => a.RuleKey);
+        b.Entity<SecurityAlert>().HasIndex(a => a.IsRead);
     }
 }
 

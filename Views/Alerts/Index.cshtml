@@ -1,0 +1,51 @@
+﻿@model List<SecurityAlert>
+@{
+    ViewData["Title"] = "Alerty bezpieczeństwa";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Alerty bezpieczeństwa</h1>
+    @if (Model.Any(a => !a.IsRead))
+    {
+        <form asp-action="MarkAllRead" method="post" class="m-0">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Oznacz wszystkie jako przeczytane</button>
+        </form>
+    }
+</div>
+<div class="alert alert-secondary small">
+    <strong>Reguły detekcji:</strong>
+    <ul class="mb-0">
+        <li><strong>R1</strong> – co najmniej 5 nieudanych logowań na jedno konto w ciągu 5 minut,</li>
+        <li><strong>R2</strong> (wariant 10) – jeden administrator usunął lub zablokował co najmniej 3 konta w ciągu 10 minut,</li>
+        <li><strong>INTEGRITY</strong> – wykryto ingerencję w dziennik zdarzeń,</li>
+        <li><strong>CANARY</strong> – alert z Canarytokens odebrany przez webhook.</li>
+    </ul>
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Brak alertów.</p>
+}
+<div class="list-group">
+    @foreach (var a in Model)
+    {
+        <div class="list-group-item @(a.IsRead ? "" : "list-group-item-danger")">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+                <div>
+                    <span class="badge bg-dark me-2">@a.Rule</span>
+                    <span class="small text-muted">@a.CreatedAt.ToLocalText()</span>
+                    <div class="mt-1">@a.Message</div>
+                    @if (a.IsRead)
+                    {
+                        <div class="small text-muted mt-1">Przeczytany przez @a.ReadBy, @a.ReadAt.ToLocalText()</div>
+                    }
+                </div>
+                @if (!a.IsRead)
+                {
+                    <form asp-action="MarkRead" asp-route-id="@a.Id" method="post" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-dark text-nowrap">Przeczytane</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div>

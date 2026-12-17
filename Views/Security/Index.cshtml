@@ -3,7 +3,7 @@
     ViewData["Title"] = "Bezpieczeństwo";
     var now = DateTime.UtcNow;
 }
-<h1 class="h3 mb-4">Bezpieczeństwo – blokady i dziennik zdarzeń</h1>
+<h1 class="h3 mb-4">Bezpieczeństwo – blokady logowania i konfiguracja ochrony</h1>
 
 <div class="row g-4 mb-4">
     <div class="col-lg-4">
@@ -103,40 +103,8 @@
     </div>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="h5 mb-0">Dziennik zdarzeń (ostatnie 300)</h2>
-    <form asp-action="Index" method="get" class="d-flex gap-2">
-        <select name="type" class="form-select form-select-sm">
-            <option value="">— wszystkie typy —</option>
-            @foreach (var kv in SecurityEventTypes.Display)
-            {
-                if (Model.TypeFilter == kv.Key)
-                {
-                    <option value="@kv.Key" selected>@kv.Value.Label</option>
-                }
-                else
-                {
-                    <option value="@kv.Key">@kv.Value.Label</option>
-                }
-            }
-        </select>
-        <button type="submit" class="btn btn-sm btn-outline-secondary">Filtruj</button>
-    </form>
-</div>
-<table class="table table-sm table-striped align-middle small">
-    <thead><tr><th>Czas</th><th>Zdarzenie</th><th>Login</th><th>IP</th><th>Szczegóły</th><th>User-Agent</th></tr></thead>
-    <tbody>
-        @foreach (var e in Model.Events)
-        {
-            var d = SecurityEventTypes.Display.TryGetValue(e.Type, out var disp) ? disp : (Label: e.Type, Css: "bg-secondary");
-            <tr>
-                <td class="text-nowrap">@DateTime.SpecifyKind(e.CreatedAt, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
-                <td><span class="badge @d.Css">@d.Label</span></td>
-                <td>@e.Login</td>
-                <td><code>@e.IpAddress</code></td>
-                <td>@e.Details</td>
-                <td class="text-muted text-truncate event-ua" title="@e.UserAgent">@e.UserAgent</td>
-            </tr>
-        }
-    </tbody>
-</table>
+<p>
+    Pełny dziennik zdarzeń (filtrowanie, eksport, weryfikacja integralności) jest w zakładce
+    <a asp-controller="Audit" asp-action="Index">Dziennik</a>, a alerty w zakładce
+    <a asp-controller="Alerts" asp-action="Index">Alerty</a>.
+</p>

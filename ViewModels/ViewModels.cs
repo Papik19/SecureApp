@@ -177,10 +177,41 @@ public class ReportViewModel
 public class SecurityViewModel
 {
     public List<LoginThrottle> Throttles { get; set; } = new();
-    public List<SecurityEvent> Events { get; set; } = new();
-    public string? TypeFilter { get; set; }
     public IReadOnlyList<string> HoneyAccounts { get; set; } = Array.Empty<string>();
     public bool CanaryConfigured { get; set; }
     public bool TurnstileTestMode { get; set; }
     public bool ReCaptchaTestMode { get; set; }
+}
+
+public class AuditFilter
+{
+    public string? User { get; set; }
+    public string? Type { get; set; }
+    public string? Result { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? From { get; set; }
+
+    [DataType(DataType.Date)]
+    public DateTime? To { get; set; }
+
+    public string Describe()
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(User)) parts.Add($"użytkownik={User}");
+        if (!string.IsNullOrWhiteSpace(Type)) parts.Add($"typ={Type}");
+        if (!string.IsNullOrWhiteSpace(Result)) parts.Add($"wynik={Result}");
+        if (From.HasValue) parts.Add($"od={From:yyyy-MM-dd}");
+        if (To.HasValue) parts.Add($"do={To:yyyy-MM-dd}");
+        return parts.Count > 0 ? string.Join(", ", parts) : "brak";
+    }
+}
+
+public class AuditViewModel
+{
+    public AuditFilter Filter { get; set; } = new();
+    public List<SecurityEvent> Events { get; set; } = new();
+    public int TotalMatching { get; set; }
+    public int TotalAll { get; set; }
+    public int Limit { get; set; }
 }

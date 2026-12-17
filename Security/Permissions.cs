@@ -22,7 +22,7 @@ public static class Perm
         (ReportsView, "Podgląd raportów i statystyk"),
         (UsersManage, "Zarządzanie kontami użytkowników"),
         (SettingsManage, "Zarządzanie ustawieniami bezpieczeństwa i słownikiem zakazanych słów"),
-        (SecurityLogView, "Podgląd dziennika zdarzeń bezpieczeństwa i zdejmowanie blokad logowania"),
+        (SecurityLogView, "Dziennik zdarzeń: przegląd, eksport, weryfikacja integralności; alerty; blokady logowania"),
     };
 }
 
@@ -52,5 +52,5 @@ public static class RoleNames
 public static class AuthSchemes
 {
     public const string Main = "Cookies";
-    public const string TwoFactor = "TwoFactor";  
+    public const string TwoFactor = "TwoFactor"; 
 }

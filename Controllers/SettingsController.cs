@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecureApp.Data;
+using SecureApp.Helpers;
 using SecureApp.Models;
 using SecureApp.Security;
 using SecureApp.ViewModels;
@@ -11,8 +12,16 @@ namespace SecureApp.Controllers;
 public class SettingsController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly SecurityEventLogger _events;
 
-    public SettingsController(AppDbContext db) => _db = db;
+    public SettingsController(AppDbContext db, SecurityEventLogger events)
+    {
+        _db = db;
+        _events = events;
+    }
+
+    private Task LogAsync(string type, string details) =>
+        _events.LogAsync(type, User.Identity?.Name, HttpContext.ClientIp(), HttpContext.UserAgent(), details);
 
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -36,6 +45,20 @@ public class SettingsController : Controller
         if (!ModelState.IsValid) return View(await WithWordsAsync(model));
 
         var s = await _db.SecuritySettings.FirstAsync();
+
+        var changes = new List<string>();
+        void Diff<T>(string name, T oldValue, T newValue)
+        {
+            if (!EqualityComparer<T>.Default.Equals(oldValue, newValue)) changes.Add($"{name}: {oldValue} → {newValue}");
+        }
+        Diff("Min. długość hasła", s.MinPasswordLength, model.MinPasswordLength);
+        Diff("Reguła słów zakazanych", s.ForbiddenWordsRuleEnabled, model.ForbiddenWordsRuleEnabled);
+        Diff("Ważność hasła (dni)", s.PasswordExpiryDays, model.PasswordExpiryDays);
+        Diff("Bezczynność sesji (min)", s.SessionIdleMinutes, model.SessionIdleMinutes);
+        Diff("Historia haseł", s.PasswordHistoryCount, model.PasswordHistoryCount);
+        Diff("Limit błędów na konto", s.MaxFailedLoginAttempts, model.MaxFailedLoginAttempts);
+        Diff("Limit błędów na IP", s.MaxFailedAttemptsPerIp, model.MaxFailedAttemptsPerIp);
+
         s.MinPasswordLength = model.MinPasswordLength;
         s.ForbiddenWordsRuleEnabled = model.ForbiddenWordsRuleEnabled;
         s.PasswordExpiryDays = model.PasswordExpiryDays;
@@ -44,6 +67,9 @@ public class SettingsController : Controller
         s.MaxFailedLoginAttempts = model.MaxFailedLoginAttempts;
         s.MaxFailedAttemptsPerIp = model.MaxFailedAttemptsPerIp;
         await _db.SaveChangesAsync();
+
+        if (changes.Count > 0)
+            await LogAsync(SecurityEventTypes.SettingsChanged, string.Join("; ", changes));
 
         TempData["Success"] = "Zapisano ustawienia bezpieczeństwa.";
         return RedirectToAction(nameof(Index));
@@ -69,6 +95,7 @@ public class SettingsController : Controller
 
         _db.ForbiddenWords.Add(new ForbiddenWord { Word = word });
         await _db.SaveChangesAsync();
+        await LogAsync(SecurityEventTypes.ForbiddenWordAdded, $"Dodano słowo: {word}");
         TempData["Success"] = $"Dodano słowo „{word}”.";
         return RedirectToAction(nameof(Index));
     }
@@ -81,6 +108,7 @@ public class SettingsController : Controller
         {
             _db.ForbiddenWords.Remove(word);
             await _db.SaveChangesAsync();
+            await LogAsync(SecurityEventTypes.ForbiddenWordRemoved, $"Usunięto słowo: {word.Word}");
             TempData["Success"] = $"Usunięto słowo „{word.Word}”.";
         }
         return RedirectToAction(nameof(Index));

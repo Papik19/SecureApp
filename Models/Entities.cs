@@ -37,8 +37,8 @@ public class User
 
     public bool TotpEnabled { get; set; }
     [MaxLength(500)]
-    public string? TotpSecretProtected { get; set; }   
-    public long TotpLastTimeStep { get; set; }         
+    public string? TotpSecretProtected { get; set; }  
+    public long TotpLastTimeStep { get; set; }          
 
     public List<PasswordHistoryEntry> PasswordHistory { get; set; } = new();
 }
@@ -91,8 +91,7 @@ public class PasswordHistoryEntry
 public class UserSession
 {
     [MaxLength(32)]
-    public string Id { get; set; } = "";     
-
+    public string Id { get; set; } = "";      
     public int UserId { get; set; }
     public User User { get; set; } = null!;
 
@@ -111,13 +110,13 @@ public class SecuritySettings
 {
     public int Id { get; set; }
     public int MinPasswordLength { get; set; } = 14;           
-    public bool ForbiddenWordsRuleEnabled { get; set; }        
-    public int PasswordExpiryDays { get; set; }                
+    public bool ForbiddenWordsRuleEnabled { get; set; }         
+    public int PasswordExpiryDays { get; set; }                 
     public int SessionIdleMinutes { get; set; } = 15;
     public int PasswordHistoryCount { get; set; } = 5;
 
-    public int MaxFailedLoginAttempts { get; set; } = 5;       
-    public int MaxFailedAttemptsPerIp { get; set; } = 20;    
+    public int MaxFailedLoginAttempts { get; set; } = 5;        
+    public int MaxFailedAttemptsPerIp { get; set; } = 20;       
 }
 
 public class LoginThrottle
@@ -133,23 +132,52 @@ public class LoginThrottle
 
 public class SecurityEvent
 {
-    public int Id { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public int Id { get; set; }                 
+    public DateTime CreatedAt { get; set; }    
 
     [MaxLength(40)]
-    public string Type { get; set; } = "";
+    public string Type { get; set; } = "";      
+
+    [MaxLength(10)]
+    public string Result { get; set; } = "";    
+    [MaxLength(64)]
+    public string? Login { get; set; }          
 
     [MaxLength(64)]
-    public string? Login { get; set; }
+    public string? Target { get; set; }        
 
     [MaxLength(64)]
-    public string? IpAddress { get; set; }
+    public string? IpAddress { get; set; }      
 
     [MaxLength(256)]
     public string? UserAgent { get; set; }
 
     [MaxLength(500)]
-    public string? Details { get; set; }
+    public string? Details { get; set; }        
+
+    [MaxLength(128)]
+    public string? Hash { get; set; }           
+}
+
+public class SecurityAlert
+{
+    public int Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    [MaxLength(20)]
+    public string Rule { get; set; } = "";
+
+    [MaxLength(120)]
+    public string RuleKey { get; set; } = "";   
+
+    [MaxLength(500)]
+    public string Message { get; set; } = "";
+
+    public bool IsRead { get; set; }
+
+    [MaxLength(64)]
+    public string? ReadBy { get; set; }
+    public DateTime? ReadAt { get; set; }
 }
 
 public class ForbiddenWord

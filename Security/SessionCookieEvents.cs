@@ -2,9 +2,9 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using SecureApp.Data;
+using SecureApp.Helpers;
 
 namespace SecureApp.Security;
-
 
 public static class SessionCookieEvents
 {
@@ -37,8 +37,13 @@ public static class SessionCookieEvents
 
         if (now - session.LastActivityAt > TimeSpan.FromMinutes(settings.SessionIdleMinutes))
         {
-            session.RevokedAt = now;  
+            session.RevokedAt = now;   
             await db.SaveChangesAsync();
+
+            var log = context.HttpContext.RequestServices.GetRequiredService<SecurityEventLogger>();
+            await log.LogAsync(SecurityEventTypes.SessionExpired, session.User.Login, context.HttpContext.ClientIp(),
+                context.HttpContext.UserAgent(), $"Wylogowanie po {settings.SessionIdleMinutes} min bezczynności");
+
             await RejectAsync(context, idle: true);
             return;
         }
@@ -60,7 +65,6 @@ public static class SessionCookieEvents
         await context.HttpContext.SignOutAsync(AuthSchemes.Main);
     }
 
-    
     public static Task RedirectToLogin(RedirectContext<CookieAuthenticationOptions> context)
     {
         var url = context.RedirectUri;
@@ -70,10 +74,13 @@ public static class SessionCookieEvents
         return Task.CompletedTask;
     }
 
-    
-    public static Task AccessDenied(RedirectContext<CookieAuthenticationOptions> context)
+    public static async Task AccessDenied(RedirectContext<CookieAuthenticationOptions> context)
     {
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return Task.CompletedTask;
+
+        var http = context.HttpContext;
+        var log = http.RequestServices.GetRequiredService<SecurityEventLogger>();
+        await log.LogAsync(SecurityEventTypes.AccessDenied, http.User.Identity?.Name, http.ClientIp(), http.UserAgent(),
+            $"{http.Request.Method} {http.Request.Path}");
     }
 }

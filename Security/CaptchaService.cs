@@ -56,13 +56,19 @@ public class CaptchaService
             return new CaptchaResult(false, new[] { "invalid-input-response" });
 
         var form = new Dictionary<string, string> { ["secret"] = secret, ["response"] = token };
-        if (!string.IsNullOrEmpty(ip)) form["remoteip"] = ip;
+        
+        if (!string.IsNullOrEmpty(ip) && System.Net.IPAddress.TryParse(ip, out var addr) && !System.Net.IPAddress.IsLoopback(addr))
+            form["remoteip"] = ip;
 
         try
         {
             using var content = new FormUrlEncodedContent(form);
             using var response = await _http.PostAsync(url, content);
             var result = await response.Content.ReadFromJsonAsync<SiteVerifyResponse>();
+            if (result?.Success != true)
+                _logger.LogWarning("CAPTCHA odrzucona ({Url}): kody={Codes}, hostname={Host}, długość tokenu={Len}, klucz tajny kończy się na ...{Tail}",
+                    url, string.Join(",", result?.ErrorCodes ?? Array.Empty<string>()), result?.Hostname, token.Length,
+                    secret.Length > 4 ? secret[^4..] : secret);
             return new CaptchaResult(result?.Success == true, result?.ErrorCodes ?? Array.Empty<string>());
         }
         catch (Exception ex)
